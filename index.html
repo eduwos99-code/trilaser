@@ -1,0 +1,503 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#7a3e9d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Trilaser">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icono.svg">
+<link rel="apple-touch-icon" href="icono-192.png">
+<title>Trilaser</title>
+<style>
+:root{
+  --fondo:#f7f3fa; --tarjeta:#fff; --texto:#2b2233; --suave:#7d7088; --linea:#e7deee;
+  --marca:#7a3e9d; --marca2:#c2569a; --ok:#2e9e6a; --mal:#d2463c; --aviso:#e39b2d;
+  --c1:#7a3e9d; --c2:#e07a3f;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--fondo);color:var(--texto);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{padding-bottom:calc(74px + env(safe-area-inset-bottom))}
+header{position:sticky;top:0;z-index:5;background:linear-gradient(120deg,var(--marca),var(--marca2));color:#fff;padding:calc(10px + env(safe-area-inset-top)) 16px 10px}
+header h1{margin:0;font-size:20px;letter-spacing:.5px}
+header .fila{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.centros{display:flex;gap:6px;margin-top:8px;overflow-x:auto}
+.centros button{flex:0 0 auto;border:1px solid rgba(255,255,255,.6);background:transparent;color:#fff;border-radius:20px;padding:5px 12px;font-size:14px}
+.centros button.activo{background:#fff;color:var(--marca);font-weight:600}
+.centros .punto{box-shadow:0 0 0 2px #fff}
+main{padding:12px 16px;max-width:760px;margin:0 auto}
+nav{position:fixed;bottom:0;left:0;right:0;z-index:6;background:#fff;border-top:1px solid var(--linea);display:flex;padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;border:0;background:none;padding:8px 0 10px;font-size:12px;color:var(--suave);display:flex;flex-direction:column;align-items:center;gap:2px}
+nav button span{font-size:21px;line-height:1}
+nav button.activo{color:var(--marca);font-weight:600}
+.tarjeta{background:var(--tarjeta);border-radius:14px;padding:12px;box-shadow:0 1px 3px rgba(60,20,80,.08);margin-bottom:12px}
+.mesbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.mesbar h2{margin:0;font-size:18px;text-transform:capitalize}
+.btnr{border:0;background:#fff;border-radius:50%;width:38px;height:38px;font-size:18px;box-shadow:0 1px 3px rgba(0,0,0,.1)}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+.cal .cab{text-align:center;font-size:11px;color:var(--suave);font-weight:600;padding:2px 0}
+.dia{background:#fff;border-radius:8px;min-height:62px;padding:3px;font-size:11px;position:relative;border:2px solid transparent;overflow:hidden}
+.dia.fuera{opacity:.35}
+.dia.hoy{border-color:var(--marca)}
+.dia .n{font-weight:700;font-size:12px}
+.dia .mk{position:absolute;top:3px;right:4px;font-size:10px;font-weight:700}
+.dia.libre{background:#e9f6ef}.dia.vac{background:#fde8e2}
+.dia .pt{display:block;border-radius:4px;color:#fff;padding:0 3px;margin-top:2px;font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.resumen{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.cifra{background:#fff;border-radius:12px;padding:10px}
+.cifra b{display:block;font-size:22px}
+.cifra small{color:var(--suave)}
+.cita{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--linea)}
+.cita:last-child{border-bottom:0}
+.cita .h{font-weight:700;width:48px;flex:0 0 48px}
+.cita .cuerpo{flex:1;min-width:0}
+.cita .nom{font-weight:600}
+.cita .det{font-size:13px;color:var(--suave)}
+.cita .imp{font-weight:700;white-space:nowrap}
+.est{display:inline-block;font-size:11px;border-radius:10px;padding:1px 7px;color:#fff;margin-left:4px;vertical-align:middle}
+.est.pendiente{background:var(--aviso)}.est.cobrada{background:var(--ok)}.est.anulada,.est.novino{background:#999}
+.tachada{text-decoration:line-through;opacity:.6}
+.punto{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px;vertical-align:middle}
+button.prim,button.sec,button.peligro{border:0;border-radius:12px;padding:12px 16px;font-size:16px;font-weight:600;width:100%}
+button.prim{background:var(--marca);color:#fff}
+button.sec{background:#efe6f5;color:var(--marca)}
+button.peligro{background:#fbe4e2;color:var(--mal)}
+.fab{position:fixed;right:18px;bottom:calc(84px + env(safe-area-inset-bottom));width:58px;height:58px;border-radius:50%;border:0;background:var(--marca2);color:#fff;font-size:30px;box-shadow:0 4px 12px rgba(120,40,110,.35);z-index:4}
+label{display:block;font-size:13px;color:var(--suave);margin:10px 0 4px}
+input,select,textarea{width:100%;font:inherit;padding:10px;border:1px solid var(--linea);border-radius:10px;background:#fff;color:var(--texto)}
+textarea{min-height:60px}
+.dos{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{border:1px solid var(--linea);background:#fff;border-radius:18px;padding:7px 11px;font-size:14px}
+.chips button.on{background:var(--marca);border-color:var(--marca);color:#fff}
+.velo{position:fixed;inset:0;background:rgba(30,10,40,.45);z-index:20;display:none;align-items:flex-end;justify-content:center}
+.velo.abierto{display:flex}
+.hoja{background:var(--fondo);width:100%;max-width:760px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px 16px calc(20px + env(safe-area-inset-bottom))}
+.hoja h3{margin:0 0 6px}
+.acciones{display:grid;gap:8px;margin-top:14px}
+.fila-lista{display:flex;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--linea)}
+.fila-lista:last-child{border-bottom:0}
+.fila-lista .crece{flex:1;min-width:0}
+.vacio{color:var(--suave);text-align:center;padding:20px 8px}
+.aviso{background:#fff6e5;border:1px solid #f3d9a6;border-radius:12px;padding:10px;font-size:14px;margin-bottom:12px}
+.tabla{width:100%;border-collapse:collapse;font-size:14px}
+.tabla td,.tabla th{padding:6px 4px;border-bottom:1px solid var(--linea);text-align:left}
+.tabla td:last-child,.tabla th:last-child{text-align:right}
+h2.sec{font-size:16px;margin:4px 0 8px}
+.mini{font-size:13px;color:var(--suave)}
+.btn-ico{border:0;background:#efe6f5;color:var(--marca);border-radius:10px;padding:8px 10px;font-size:14px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(150px + env(safe-area-inset-bottom));background:#2b2233;color:#fff;padding:10px 16px;border-radius:20px;font-size:14px;z-index:30;opacity:0;transition:opacity .25s;pointer-events:none}
+.toast.ver{opacity:1}
+@media print{header,nav,.fab,.noimp{display:none!important}body{padding:0;background:#fff}}
+</style>
+</head>
+<body>
+<header>
+  <div class="fila"><h1>✦ Trilaser</h1><span id="fechaHoy" class="mini" style="color:#fff;opacity:.9"></span></div>
+  <div class="centros" id="selCentros"></div>
+</header>
+<main id="vista"></main>
+<button class="fab" id="fab" aria-label="Nueva cita">+</button>
+<nav id="menu">
+  <button data-v="agenda" class="activo"><span>📅</span>Agenda</button>
+  <button data-v="dia"><span>🕑</span>Día</button>
+  <button data-v="caja"><span>💶</span>Caja</button>
+  <button data-v="clientas"><span>👩</span>Clientas</button>
+  <button data-v="ajustes"><span>⚙️</span>Ajustes</button>
+</nav>
+<div class="velo" id="velo"><div class="hoja" id="hoja"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ====== Datos ====== */
+const CLAVE='trilaser_v1';
+const MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+const DSEM=['LUN','MAR','MIÉ','JUE','VIE','SÁB','DOM'];
+const DLARGO=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
+const ESTADOS={pendiente:'Pendiente',cobrada:'Cobrada',novino:'No vino',anulada:'Anulada'};
+const PAGOS={efectivo:'Efectivo',tarjeta:'Tarjeta',bizum:'Bizum'};
+
+const PRECIOS_INI=[['Mujer','Cuerpo completo',60],['Mujer','Piernas',40],['Mujer','Cara',10],['Mujer','Brazos',30],['Mujer','Pubis',15],
+  ['Hombre','Cuerpo completo',80],['Hombre','Piernas completas',40],['Hombre','Pecho',20],['Hombre','Espalda',20],['Hombre','Pubis',10],['Hombre','Brazos',30]]
+  .map(([g,n,p],i)=>({id:'t'+i,grupo:g,nombre:n,precio:p,precios:{}}));
+const GRUPOS=['Mujer','Hombre','Otros'];
+const tn=t=>t.grupo&&t.grupo!=='Otros'?t.nombre+' ('+t.grupo+')':t.nombre;
+function inicial(){return{
+  v:1,
+  centros:[{id:'c1',nombre:'Sangonera la Verde',color:'#7a3e9d'},{id:'c2',nombre:'Vélez-Rubio',color:'#e07a3f'}],
+  trat:PRECIOS_INI.map(t=>({...t})), clientas:[], citas:[], dias:{}, ultimaCopia:null
+};}
+let db;
+try{db=JSON.parse(localStorage.getItem(CLAVE))||inicial();}catch(e){db=inicial();}
+function guardar(){try{localStorage.setItem(CLAVE,JSON.stringify(db));}catch(e){toast('⚠️ No se ha podido guardar');}}
+if(!db.trat.length&&!db.citas.length){db.trat=PRECIOS_INI.map(t=>({...t}));guardar();}
+if(navigator.storage&&navigator.storage.persist){navigator.storage.persist().catch(()=>{});}
+
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const pad=n=>String(n).padStart(2,'0');
+const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const deIso=s=>{const[a,m,d]=s.split('-').map(Number);return new Date(a,m-1,d);};
+const eur=n=>(Math.round((+n||0)*100)/100).toLocaleString('es-ES',{minimumFractionDigits:0,maximumFractionDigits:2})+' €';
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const centro=id=>db.centros.find(c=>c.id===id)||{nombre:'—',color:'#999'};
+const clienta=id=>db.clientas.find(c=>c.id===id);
+const nombreCita=c=>(clienta(c.clienta)||{}).nombre||c.nombre||'Sin nombre';
+
+/* ====== Estado de la vista ====== */
+const hoy=new Date();
+let st={vista:'agenda',centro:'todos',mes:new Date(hoy.getFullYear(),hoy.getMonth(),1),dia:iso(hoy),cajaMes:new Date(hoy.getFullYear(),hoy.getMonth(),1),buscar:''};
+const filtra=c=>st.centro==='todos'||c.centro===st.centro;
+const citasDe=f=>db.citas.filter(c=>c.fecha===f&&filtra(c)).sort((a,b)=>a.hora.localeCompare(b.hora));
+
+/* ====== Cabecera ====== */
+function pintaCentros(){
+  const el=document.getElementById('selCentros');
+  el.innerHTML=[`<button data-c="todos" class="${st.centro==='todos'?'activo':''}">Los dos</button>`]
+    .concat(db.centros.map(c=>`<button data-c="${c.id}" class="${st.centro===c.id?'activo':''}"><span class="punto" style="background:${c.color}"></span>${esc(c.nombre)}</button>`)).join('');
+  el.querySelectorAll('button').forEach(b=>b.onclick=()=>{st.centro=b.dataset.c;pinta();});
+  const d=new Date();document.getElementById('fechaHoy').textContent=DLARGO[d.getDay()]+' '+d.getDate()+' '+MESES[d.getMonth()];
+}
+document.querySelectorAll('#menu button').forEach(b=>b.onclick=()=>{st.vista=b.dataset.v;pinta();window.scrollTo(0,0);});
+document.getElementById('fab').onclick=()=>formCita(null,st.vista==='dia'?st.dia:iso(new Date()));
+
+function pinta(){
+  pintaCentros();
+  document.querySelectorAll('#menu button').forEach(b=>b.classList.toggle('activo',b.dataset.v===st.vista));
+  document.getElementById('fab').style.display=(st.vista==='agenda'||st.vista==='dia')?'':'none';
+  ({agenda:vAgenda,dia:vDia,caja:vCaja,clientas:vClientas,ajustes:vAjustes})[st.vista]();
+}
+const V=h=>document.getElementById('vista').innerHTML=h;
+
+/* ====== Agenda (mes) ====== */
+function vAgenda(){
+  const m=st.mes, a=m.getFullYear(), me=m.getMonth();
+  const primero=new Date(a,me,1), desfase=(primero.getDay()+6)%7;
+  const inicio=new Date(a,me,1-desfase);
+  let celdas='';
+  for(let i=0;i<42;i++){
+    const d=new Date(inicio);d.setDate(inicio.getDate()+i);
+    if(i>=35&&d.getMonth()!==me)break;
+    const f=iso(d), cs=citasDe(f).filter(c=>c.estado!=='anulada'), marca=db.dias[f]||{};
+    let cls='dia'+(d.getMonth()!==me?' fuera':'')+(f===iso(hoy)?' hoy':'');
+    let mk='';
+    if(marca.tipo==='libre'){cls+=' libre';mk='Libre';}
+    else if(marca.tipo==='vac'){cls+=' vac';mk='Vac.';}
+    const pts=cs.slice(0,3).map(c=>`<span class="pt" style="background:${centro(c.centro).color}">${c.hora} ${esc(nombreCita(c).split(' ')[0])}</span>`).join('')
+      +(cs.length>3?`<span class="mini">+${cs.length-3} más</span>`:'');
+    celdas+=`<div class="${cls}" data-f="${f}"><span class="n">${d.getDate()}</span><span class="mk">${mk}</span>${pts}</div>`;
+  }
+  const delMes=db.citas.filter(c=>filtra(c)&&deIso(c.fecha).getMonth()===me&&deIso(c.fecha).getFullYear()===a);
+  const cobr=delMes.filter(c=>c.estado==='cobrada').reduce((s,c)=>s+(+c.importe||0),0);
+  const pend=delMes.filter(c=>c.estado==='pendiente');
+  V(`${db.trat.length?'':'<div class="aviso">Aún no hay precios. Añádelos en <b>Ajustes → Tratamientos y precios</b> (se pueden cambiar cuando quieras).</div>'}
+  <div class="mesbar"><button class="btnr" id="ant">‹</button><h2>${MESES[me]} ${a}</h2><button class="btnr" id="sig">›</button></div>
+  <div class="cal">${DSEM.map(d=>`<div class="cab">${d}</div>`).join('')}${celdas}</div>
+  <div class="resumen" style="margin-top:12px">
+    <div class="cifra"><small>Cobrado este mes</small><b>${eur(cobr)}</b></div>
+    <div class="cifra"><small>Citas pendientes</small><b>${pend.length}</b></div>
+  </div>
+  <p class="mini">Toca un día para ver sus citas. Mantén pulsado para marcarlo como libre o vacaciones.</p>`);
+  document.getElementById('ant').onclick=()=>{st.mes=new Date(a,me-1,1);pinta();};
+  document.getElementById('sig').onclick=()=>{st.mes=new Date(a,me+1,1);pinta();};
+  document.querySelectorAll('.dia').forEach(el=>{
+    let t;
+    el.addEventListener('pointerdown',()=>{t=setTimeout(()=>{t=null;formDiaMarca(el.dataset.f);},550);});
+    el.addEventListener('pointerup',()=>{if(t){clearTimeout(t);st.dia=el.dataset.f;st.vista='dia';pinta();window.scrollTo(0,0);}});
+    el.addEventListener('pointerleave',()=>{if(t)clearTimeout(t);});
+    el.addEventListener('contextmenu',e=>e.preventDefault());
+  });
+}
+
+function formDiaMarca(f){
+  const m=db.dias[f]||{};
+  abre(`<h3>${fechaLarga(f)}</h3>
+  <label>¿Cómo es este día?</label>
+  <div class="chips" id="tipos">
+    <button data-t="" class="${!m.tipo?'on':''}">Normal</button>
+    <button data-t="libre" class="${m.tipo==='libre'?'on':''}">Libre</button>
+    <button data-t="vac" class="${m.tipo==='vac'?'on':''}">Vacaciones</button>
+  </div>
+  <label>Nota del día</label><input id="notaDia" value="${esc(m.nota||'')}" placeholder="Opcional">
+  <div class="acciones"><button class="prim" id="ok">Guardar</button><button class="sec" onclick="cierra()">Cancelar</button></div>`);
+  let tipo=m.tipo||'';
+  document.querySelectorAll('#tipos button').forEach(b=>b.onclick=()=>{tipo=b.dataset.t;document.querySelectorAll('#tipos button').forEach(x=>x.classList.toggle('on',x===b));});
+  document.getElementById('ok').onclick=()=>{
+    const nota=document.getElementById('notaDia').value.trim();
+    if(!tipo&&!nota)delete db.dias[f];else db.dias[f]={tipo,nota};
+    guardar();cierra();pinta();
+  };
+}
+
+/* ====== Día ====== */
+const fechaLarga=f=>{const d=deIso(f);return DLARGO[d.getDay()]+' '+d.getDate()+' de '+MESES[d.getMonth()];};
+function vDia(){
+  const f=st.dia, cs=citasDe(f), marca=db.dias[f]||{};
+  const cobr=cs.filter(c=>c.estado==='cobrada'), pend=cs.filter(c=>c.estado==='pendiente');
+  const tot=cobr.reduce((s,c)=>s+(+c.importe||0),0), prev=pend.reduce((s,c)=>s+(+c.importe||0),0);
+  const porPago=Object.keys(PAGOS).map(p=>[p,cobr.filter(c=>(c.pago||'efectivo')===p).reduce((s,c)=>s+(+c.importe||0),0)]).filter(x=>x[1]);
+  V(`<div class="mesbar"><button class="btnr" id="ant">‹</button><h2 style="text-transform:none">${fechaLarga(f)}</h2><button class="btnr" id="sig">›</button></div>
+  ${marca.tipo?`<div class="aviso">Día marcado como <b>${marca.tipo==='libre'?'libre':'vacaciones'}</b>${marca.nota?' · '+esc(marca.nota):''}</div>`:(marca.nota?`<div class="aviso">${esc(marca.nota)}</div>`:'')}
+  <div class="resumen">
+    <div class="cifra"><small>Ganado hoy</small><b style="color:var(--ok)">${eur(tot)}</b></div>
+    <div class="cifra"><small>Por cobrar</small><b>${eur(prev)}</b></div>
+    <div class="cifra"><small>Citas</small><b>${cs.filter(c=>c.estado!=='anulada').length}</b></div>
+  </div>
+  ${porPago.length?`<p class="mini">${porPago.map(([p,v])=>PAGOS[p]+': '+eur(v)).join(' · ')}</p>`:''}
+  <div class="tarjeta" style="margin-top:10px">${cs.length?cs.map(filaCita).join(''):'<div class="vacio">No hay citas este día.<br>Pulsa <b>+</b> para añadir una.</div>'}</div>
+  ${cs.length?'<button class="sec noimp" id="compartirDia">Compartir el resumen del día</button>':''}`);
+  document.getElementById('ant').onclick=()=>{const d=deIso(f);d.setDate(d.getDate()-1);st.dia=iso(d);pinta();};
+  document.getElementById('sig').onclick=()=>{const d=deIso(f);d.setDate(d.getDate()+1);st.dia=iso(d);pinta();};
+  enganchaCitas();
+  const bc=document.getElementById('compartirDia');
+  if(bc)bc.onclick=()=>compartir(`Trilaser · ${fechaLarga(f)}\n`+cs.filter(c=>c.estado!=='anulada').map(c=>`${c.hora} ${nombreCita(c)} — ${c.trat.map(t=>t.nombre).join(', ')||'—'} — ${eur(c.importe)} (${ESTADOS[c.estado]})`).join('\n')+`\n\nGanado: ${eur(tot)}\nPor cobrar: ${eur(prev)}`);
+}
+function filaCita(c){
+  const cen=centro(c.centro), off=c.estado==='anulada'||c.estado==='novino';
+  return `<div class="cita" data-id="${c.id}">
+    <div class="h">${c.hora}</div>
+    <div class="cuerpo"><div class="nom ${off?'tachada':''}"><span class="punto" style="background:${cen.color}"></span>${esc(nombreCita(c))}<span class="est ${c.estado}">${ESTADOS[c.estado]}</span></div>
+    <div class="det">${esc(c.trat.map(t=>t.nombre).join(', ')||'Sin tratamiento')}${st.centro==='todos'?' · '+esc(cen.nombre):''}${c.estado==='cobrada'?' · '+PAGOS[c.pago||'efectivo']:''}</div>
+    ${c.nota?`<div class="det">📝 ${esc(c.nota)}</div>`:''}</div>
+    <div class="imp ${off?'tachada':''}">${eur(c.importe)}</div></div>`;
+}
+function enganchaCitas(){document.querySelectorAll('.cita').forEach(el=>el.onclick=()=>accionesCita(el.dataset.id));}
+
+function accionesCita(id){
+  const c=db.citas.find(x=>x.id===id);if(!c)return;
+  const cl=clienta(c.clienta);
+  abre(`<h3>${esc(nombreCita(c))} · ${c.hora}</h3>
+  <p class="mini">${fechaLarga(c.fecha)} · ${esc(centro(c.centro).nombre)}<br>${esc(c.trat.map(t=>t.nombre+' ('+eur(t.precio)+')').join(', ')||'Sin tratamiento')}<br><b>${eur(c.importe)}</b> · ${ESTADOS[c.estado]}</p>
+  ${c.estado!=='cobrada'?`<label>Cobrar con</label><div class="chips" id="pagos">${Object.entries(PAGOS).map(([k,v])=>`<button data-p="${k}">${v}</button>`).join('')}</div>`:''}
+  <div class="acciones">
+    ${c.estado==='cobrada'?'<button class="sec" id="desc">Quitar el cobro (volver a pendiente)</button>':''}
+    ${c.estado==='pendiente'?'<button class="sec" id="novino">No vino</button>':''}
+    ${cl&&cl.tel?'<button class="sec" id="recordar">Mandarle recordatorio por WhatsApp</button>':''}
+    <button class="sec" id="editar">Editar cita</button>
+    ${c.estado!=='anulada'?'<button class="peligro" id="anular">Anular cita</button>':'<button class="sec" id="reactivar">Recuperar cita</button>'}
+    <button class="sec" onclick="cierra()">Cerrar</button>
+  </div>`);
+  const set=(k,v)=>{Object.assign(c,k);guardar();cierra();pinta();if(v)toast(v);};
+  document.querySelectorAll('#pagos button').forEach(b=>b.onclick=()=>set({estado:'cobrada',pago:b.dataset.p},'Cobrada ✓ '+eur(c.importe)));
+  const on=(i,fn)=>{const e=document.getElementById(i);if(e)e.onclick=fn;};
+  on('desc',()=>set({estado:'pendiente'}));
+  on('novino',()=>set({estado:'novino'}));
+  on('anular',()=>set({estado:'anulada'},'Cita anulada'));
+  on('reactivar',()=>set({estado:'pendiente'}));
+  on('editar',()=>{cierra();formCita(c);});
+  on('recordar',()=>{
+    const tel=cl.tel.replace(/\D/g,''), num=tel.length===9?'34'+tel:tel;
+    const txt=`Hola ${cl.nombre.split(' ')[0]}, te recuerdo tu cita de ${c.trat.map(t=>t.nombre).join(', ')||'láser'} el ${fechaLarga(c.fecha)} a las ${c.hora} en ${centro(c.centro).nombre}. ¡Un saludo! Trilaser`;
+    window.open('https://wa.me/'+num+'?text='+encodeURIComponent(txt),'_blank');
+  });
+}
+
+/* ====== Formulario de cita ====== */
+function formCita(c,fecha){
+  const nueva=!c;
+  c=c?JSON.parse(JSON.stringify(c)):{id:uid(),fecha:fecha||iso(new Date()),hora:'10:00',centro:st.centro!=='todos'?st.centro:db.centros[0].id,clienta:null,nombre:'',trat:[],importe:0,estado:'pendiente',pago:'efectivo',nota:'',manual:false};
+  const cl=clienta(c.clienta);
+  abre(`<h3>${nueva?'Nueva cita':'Editar cita'}</h3>
+  <label>Clienta</label>
+  <input id="fCli" list="listaCli" value="${esc(cl?cl.nombre:c.nombre)}" placeholder="Nombre (si es nueva, se guarda sola)" autocomplete="off">
+  <datalist id="listaCli">${db.clientas.map(x=>`<option value="${esc(x.nombre)}">`).join('')}</datalist>
+  <div id="telNueva" style="display:none"><label>Teléfono (opcional)</label><input id="fTel" type="tel" placeholder="Para el recordatorio por WhatsApp"></div>
+  <div class="dos"><div><label>Día</label><input id="fFecha" type="date" value="${c.fecha}"></div><div><label>Hora</label><input id="fHora" type="time" step="300" value="${c.hora}"></div></div>
+  <label>Centro</label><div class="chips" id="fCen">${db.centros.map(x=>`<button data-c="${x.id}" class="${c.centro===x.id?'on':''}"><span class="punto" style="background:${x.color}"></span>${esc(x.nombre)}</button>`).join('')}</div>
+  <label>Tratamientos</label>
+  ${db.trat.length?`<div id="fTrat">${GRUPOS.map(g=>{const ts=db.trat.filter(t=>(t.grupo||'Otros')===g);return ts.length?`<div class="mini" style="margin:6px 0 4px;font-weight:600">${g}</div><div class="chips">${ts.map(t=>`<button data-t="${t.id}" class="${c.trat.some(x=>x.id===t.id)?'on':''}">${esc(t.nombre)} · ${eur(precioEn(t,c.centro))}</button>`).join('')}</div>`:'';}).join('')}</div>`:'<p class="mini">Aún no hay tratamientos. Puedes poner el importe a mano y añadir los precios luego en Ajustes.</p>'}
+  <label>Importe (€)</label><input id="fImp" type="number" inputmode="decimal" step="0.5" value="${c.importe||''}" placeholder="0">
+  <p class="mini" id="impNota">${c.manual?'Importe puesto a mano.':'Se calcula solo con los tratamientos; puedes cambiarlo.'}</p>
+  <label>Nota</label><textarea id="fNota" placeholder="Opcional (zona, sesión nº, observaciones…)">${esc(c.nota)}</textarea>
+  <div class="acciones"><button class="prim" id="ok">${nueva?'Guardar cita':'Guardar cambios'}</button>
+  ${!nueva?'<button class="peligro" id="borrar">Borrar cita</button>':''}
+  <button class="sec" onclick="cierra()">Cancelar</button></div>`);
+  const $=i=>document.getElementById(i);
+  const recalcula=()=>{if(c.manual)return;c.importe=c.trat.reduce((s,t)=>s+(+t.precio||0),0);$('fImp').value=c.importe||'';};
+  const reprecia=()=>{c.trat=c.trat.map(t=>{const o=db.trat.find(x=>x.id===t.id);return o?{id:o.id,nombre:tn(o),precio:precioEn(o,c.centro)}:t;});};
+  $('fCli').oninput=()=>{$('telNueva').style.display=$('fCli').value.trim()&&!db.clientas.some(x=>x.nombre.toLowerCase()===$('fCli').value.trim().toLowerCase())?'':'none';};
+  $('fCli').oninput();
+  document.querySelectorAll('#fCen button').forEach(b=>b.onclick=()=>{c.centro=b.dataset.c;document.querySelectorAll('#fCen button').forEach(x=>x.classList.toggle('on',x===b));
+    reprecia();document.querySelectorAll('#fTrat button').forEach(x=>{const t=db.trat.find(y=>y.id===x.dataset.t);x.textContent=t.nombre+' · '+eur(precioEn(t,c.centro));});recalcula();});
+  document.querySelectorAll('#fTrat button').forEach(b=>b.onclick=()=>{
+    const t=db.trat.find(x=>x.id===b.dataset.t), i=c.trat.findIndex(x=>x.id===t.id);
+    if(i>=0)c.trat.splice(i,1);else c.trat.push({id:t.id,nombre:tn(t),precio:precioEn(t,c.centro)});
+    b.classList.toggle('on',i<0);recalcula();});
+  $('fImp').oninput=()=>{c.manual=true;$('impNota').textContent='Importe puesto a mano.';};
+  $('ok').onclick=()=>{
+    const nom=$('fCli').value.trim();
+    if(!nom){toast('Pon el nombre de la clienta');return;}
+    let x=db.clientas.find(y=>y.nombre.toLowerCase()===nom.toLowerCase());
+    if(!x){x={id:uid(),nombre:nom,tel:($('fTel').value||'').trim(),nota:''};db.clientas.push(x);}
+    c.clienta=x.id;c.nombre=x.nombre;
+    c.fecha=$('fFecha').value||c.fecha;c.hora=$('fHora').value||c.hora;
+    c.importe=parseFloat(String($('fImp').value).replace(',','.'))||0;c.nota=$('fNota').value.trim();
+    const i=db.citas.findIndex(y=>y.id===c.id);if(i>=0)db.citas[i]=c;else db.citas.push(c);
+    guardar();cierra();st.dia=c.fecha;st.vista='dia';pinta();toast(nueva?'Cita guardada':'Cambios guardados');
+  };
+  if($('borrar'))$('borrar').onclick=()=>{if(confirm('¿Borrar esta cita? No se puede deshacer.')){db.citas=db.citas.filter(y=>y.id!==c.id);guardar();cierra();pinta();toast('Cita borrada');}};
+}
+const precioEn=(t,cen)=>(t.precios&&t.precios[cen]!=null&&t.precios[cen]!=='')?+t.precios[cen]:+t.precio||0;
+
+/* ====== Caja ====== */
+function vCaja(){
+  const m=st.cajaMes,a=m.getFullYear(),me=m.getMonth();
+  const delMes=db.citas.filter(c=>{const d=deIso(c.fecha);return d.getMonth()===me&&d.getFullYear()===a&&filtra(c);});
+  const cob=delMes.filter(c=>c.estado==='cobrada');
+  const tot=cob.reduce((s,c)=>s+(+c.importe||0),0);
+  const pend=delMes.filter(c=>c.estado==='pendiente'&&c.fecha<iso(hoy));
+  const novino=delMes.filter(c=>c.estado==='novino').length;
+  const dias=[...new Set(cob.map(c=>c.fecha))].sort();
+  const porCentro=db.centros.map(cen=>[cen,cob.filter(c=>c.centro===cen.id).reduce((s,c)=>s+(+c.importe||0),0),cob.filter(c=>c.centro===cen.id).length]);
+  const porPago=Object.keys(PAGOS).map(p=>[PAGOS[p],cob.filter(c=>(c.pago||'efectivo')===p).reduce((s,c)=>s+(+c.importe||0),0)]);
+  const tratM={};cob.forEach(c=>{if(!c.trat.length){tratM['Sin tratamiento']=(tratM['Sin tratamiento']||[0,0]);tratM['Sin tratamiento'][0]++;tratM['Sin tratamiento'][1]+=+c.importe||0;}
+    const reparto=c.trat.reduce((s,t)=>s+(+t.precio||0),0)||1;
+    c.trat.forEach(t=>{tratM[t.nombre]=tratM[t.nombre]||[0,0];tratM[t.nombre][0]++;tratM[t.nombre][1]+=(+c.importe||0)*(+t.precio||0)/reparto;});});
+  const tratL=Object.entries(tratM).sort((x,y)=>y[1][1]-x[1][1]);
+  const cliM={};cob.forEach(c=>{const n=nombreCita(c);cliM[n]=(cliM[n]||0)+(+c.importe||0);});
+  const cliL=Object.entries(cliM).sort((x,y)=>y[1]-x[1]).slice(0,5);
+  V(`<div class="mesbar"><button class="btnr" id="ant">‹</button><h2>${MESES[me]} ${a}</h2><button class="btnr" id="sig">›</button></div>
+  <div class="resumen">
+    <div class="cifra"><small>Total cobrado</small><b style="color:var(--ok)">${eur(tot)}</b></div>
+    <div class="cifra"><small>Citas cobradas</small><b>${cob.length}</b></div>
+    <div class="cifra"><small>Media por día trabajado</small><b>${eur(dias.length?tot/dias.length:0)}</b></div>
+  </div>
+  ${pend.length?`<div class="aviso" style="margin-top:10px">Hay <b>${pend.length}</b> cita(s) de días pasados sin marcar como cobradas. Revísalas para que la caja cuadre.</div>`:''}
+  ${st.centro==='todos'?`<div class="tarjeta" style="margin-top:10px"><h2 class="sec">Por centro</h2><table class="tabla">${porCentro.map(([c,v,n])=>`<tr><td><span class="punto" style="background:${c.color}"></span>${esc(c.nombre)} <span class="mini">(${n})</span></td><td><b>${eur(v)}</b></td></tr>`).join('')}</table></div>`:''}
+  <div class="tarjeta"><h2 class="sec">Por forma de pago</h2><table class="tabla">${porPago.map(([p,v])=>`<tr><td>${p}</td><td>${eur(v)}</td></tr>`).join('')}</table></div>
+  <div class="tarjeta"><h2 class="sec">Por tratamiento</h2>${tratL.length?`<table class="tabla">${tratL.map(([n,[k,v]])=>`<tr><td>${esc(n)} <span class="mini">(${k})</span></td><td>${eur(v)}</td></tr>`).join('')}</table>`:'<div class="vacio">Sin cobros este mes.</div>'}</div>
+  <div class="tarjeta"><h2 class="sec">Día a día</h2>${dias.length?`<table class="tabla">${dias.map(f=>{const v=cob.filter(c=>c.fecha===f).reduce((s,c)=>s+(+c.importe||0),0);return`<tr data-f="${f}" class="filadia"><td>${fechaLarga(f)}</td><td>${eur(v)}</td></tr>`;}).join('')}</table>`:'<div class="vacio">Sin cobros este mes.</div>'}</div>
+  ${cliL.length?`<div class="tarjeta"><h2 class="sec">Mejores clientas del mes</h2><table class="tabla">${cliL.map(([n,v])=>`<tr><td>${esc(n)}</td><td>${eur(v)}</td></tr>`).join('')}</table></div>`:''}
+  ${novino?`<p class="mini">No vinieron: ${novino} cita(s).</p>`:''}
+  <div class="acciones noimp"><button class="prim" id="cierre">Cierre de mes (compartir)</button><button class="sec" onclick="window.print()">Imprimir / guardar PDF</button></div>`);
+  document.getElementById('ant').onclick=()=>{st.cajaMes=new Date(a,me-1,1);pinta();};
+  document.getElementById('sig').onclick=()=>{st.cajaMes=new Date(a,me+1,1);pinta();};
+  document.querySelectorAll('.filadia').forEach(el=>el.onclick=()=>{st.dia=el.dataset.f;st.vista='dia';pinta();});
+  document.getElementById('cierre').onclick=()=>compartir(
+    `Trilaser · Cierre de ${MESES[me]} ${a}${st.centro!=='todos'?' · '+centro(st.centro).nombre:''}\n\nTotal cobrado: ${eur(tot)}\nCitas cobradas: ${cob.length} en ${dias.length} días\n`
+    +(st.centro==='todos'?'\n'+porCentro.map(([c,v,n])=>`${c.nombre}: ${eur(v)} (${n} citas)`).join('\n')+'\n':'')
+    +'\n'+porPago.filter(x=>x[1]).map(([p,v])=>`${p}: ${eur(v)}`).join('\n')
+    +(tratL.length?'\n\nPor tratamiento:\n'+tratL.map(([n,[k,v]])=>`${n}: ${k} · ${eur(v)}`).join('\n'):'')
+    +(novino?`\n\nNo vinieron: ${novino}`:''));
+}
+
+/* ====== Clientas ====== */
+function vClientas(){
+  const q=st.buscar.toLowerCase();
+  const lista=db.clientas.filter(c=>!q||c.nombre.toLowerCase().includes(q)||(c.tel||'').includes(q)).sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));
+  V(`<input id="buscar" placeholder="🔍 Buscar clienta" value="${esc(st.buscar)}">
+  <div class="tarjeta" style="margin-top:10px">${lista.length?lista.map(c=>{
+    const cs=db.citas.filter(x=>x.clienta===c.id&&x.estado==='cobrada');
+    const ult=cs.map(x=>x.fecha).sort().pop();
+    return `<div class="fila-lista" data-id="${c.id}"><div class="crece"><b>${esc(c.nombre)}</b><div class="mini">${cs.length} sesiones${ult?' · última '+deIso(ult).toLocaleDateString('es-ES'):''}${c.tel?' · '+esc(c.tel):''}</div></div><div>${eur(cs.reduce((s,x)=>s+(+x.importe||0),0))}</div></div>`;}).join(''):'<div class="vacio">Todavía no hay clientas. Se guardan solas al crear una cita.</div>'}</div>
+  <button class="sec" id="nuevaCli">Añadir clienta</button>`);
+  const b=document.getElementById('buscar');
+  b.oninput=()=>{st.buscar=b.value;const p=b.selectionStart;vClientas();const n=document.getElementById('buscar');n.focus();n.setSelectionRange(p,p);};
+  document.querySelectorAll('.fila-lista').forEach(el=>el.onclick=()=>fichaClienta(el.dataset.id));
+  document.getElementById('nuevaCli').onclick=()=>formClienta(null);
+}
+function fichaClienta(id){
+  const c=clienta(id);if(!c)return;
+  const cs=db.citas.filter(x=>x.clienta===id).sort((a,b)=>(b.fecha+b.hora).localeCompare(a.fecha+a.hora));
+  const tot=cs.filter(x=>x.estado==='cobrada').reduce((s,x)=>s+(+x.importe||0),0);
+  abre(`<h3>${esc(c.nombre)}</h3><p class="mini">${c.tel?'📞 '+esc(c.tel)+' · ':''}Total gastado: <b>${eur(tot)}</b></p>
+  ${c.nota?`<div class="aviso">${esc(c.nota)}</div>`:''}
+  <div class="tarjeta">${cs.length?cs.map(x=>`<div class="fila-lista"><div class="crece"><b>${deIso(x.fecha).toLocaleDateString('es-ES')} ${x.hora}</b><div class="mini">${esc(x.trat.map(t=>t.nombre).join(', ')||'—')} · ${esc(centro(x.centro).nombre)} · ${ESTADOS[x.estado]}</div></div><div>${eur(x.importe)}</div></div>`).join(''):'<div class="vacio">Sin citas.</div>'}</div>
+  <div class="acciones"><button class="prim" id="citaCli">Nueva cita para ella</button><button class="sec" id="editCli">Editar datos</button><button class="sec" onclick="cierra()">Cerrar</button></div>`);
+  document.getElementById('citaCli').onclick=()=>{cierra();formCita(null,iso(new Date()));document.getElementById('fCli').value=c.nombre;document.getElementById('fCli').oninput();};
+  document.getElementById('editCli').onclick=()=>{cierra();formClienta(c);};
+}
+function formClienta(c){
+  const nueva=!c;c=c||{id:uid(),nombre:'',tel:'',nota:''};
+  abre(`<h3>${nueva?'Nueva clienta':'Editar clienta'}</h3>
+  <label>Nombre</label><input id="cNom" value="${esc(c.nombre)}">
+  <label>Teléfono</label><input id="cTel" type="tel" value="${esc(c.tel)}">
+  <label>Notas (tipo de piel, alergias, zonas…)</label><textarea id="cNota">${esc(c.nota)}</textarea>
+  <div class="acciones"><button class="prim" id="ok">Guardar</button>${!nueva?'<button class="peligro" id="borrar">Borrar clienta</button>':''}<button class="sec" onclick="cierra()">Cancelar</button></div>`);
+  document.getElementById('ok').onclick=()=>{
+    const n=document.getElementById('cNom').value.trim();if(!n){toast('Pon el nombre');return;}
+    c.nombre=n;c.tel=document.getElementById('cTel').value.trim();c.nota=document.getElementById('cNota').value.trim();
+    if(nueva)db.clientas.push(c);db.citas.forEach(x=>{if(x.clienta===c.id)x.nombre=c.nombre;});
+    guardar();cierra();pinta();toast('Guardada');};
+  const bb=document.getElementById('borrar');
+  if(bb)bb.onclick=()=>{if(db.citas.some(x=>x.clienta===c.id)){toast('Tiene citas: no se puede borrar');return;}
+    if(confirm('¿Borrar esta clienta?')){db.clientas=db.clientas.filter(x=>x.id!==c.id);guardar();cierra();pinta();}};
+}
+
+/* ====== Ajustes ====== */
+function vAjustes(){
+  const dias=db.ultimaCopia?Math.floor((Date.now()-db.ultimaCopia)/864e5):null;
+  V(`<div class="tarjeta"><h2 class="sec">Tratamientos y precios</h2>
+    ${db.trat.length?GRUPOS.map(g=>{const ts=db.trat.filter(t=>(t.grupo||'Otros')===g);return ts.length?`<div class="mini" style="margin-top:8px;font-weight:600">${g}</div>`+ts.map(t=>`<div class="fila-lista" data-t="${t.id}"><div class="crece"><b>${esc(t.nombre)}</b>${t.precios&&Object.values(t.precios).some(v=>v!==''&&v!=null)?`<div class="mini">${db.centros.map(c=>esc(c.nombre)+': '+eur(precioEn(t,c.id))).join(' · ')}</div>`:''}</div><div><b>${eur(t.precio)}</b></div></div>`).join(''):'';}).join(''):'<div class="vacio">Aún no hay precios.</div>'}
+    <button class="sec" id="nuevoT" style="margin-top:8px">Añadir tratamiento</button>
+    <p class="mini">Cambiar un precio no toca las citas ya guardadas: solo las nuevas.</p></div>
+  <div class="tarjeta"><h2 class="sec">Centros</h2>
+    ${db.centros.map(c=>`<div class="fila-lista" data-c="${c.id}"><span class="punto" style="background:${c.color};width:14px;height:14px"></span><div class="crece">${esc(c.nombre)}</div><button class="btn-ico">Editar</button></div>`).join('')}</div>
+  <div class="tarjeta"><h2 class="sec">Copia de seguridad</h2>
+    <p class="mini">Los datos se guardan solo en este móvil. Haz una copia de vez en cuando (por ejemplo, mándatela por WhatsApp o guárdala en Drive).${dias!==null?` Última copia: hace ${dias} día(s).`:' Aún no has hecho ninguna.'}</p>
+    <div class="acciones"><button class="prim" id="exportar">Hacer copia de seguridad</button><button class="sec" id="importar">Recuperar una copia</button></div>
+    <input type="file" id="fichero" accept=".json,application/json" style="display:none"></div>
+  <p class="mini" style="text-align:center">Trilaser · ${db.citas.length} citas · ${db.clientas.length} clientas</p>`);
+  document.querySelectorAll('[data-t]').forEach(el=>el.onclick=()=>formTrat(db.trat.find(t=>t.id===el.dataset.t)));
+  document.getElementById('nuevoT').onclick=()=>formTrat(null);
+  document.querySelectorAll('[data-c]').forEach(el=>el.onclick=()=>formCentro(db.centros.find(c=>c.id===el.dataset.c)));
+  document.getElementById('exportar').onclick=exportar;
+  document.getElementById('importar').onclick=()=>document.getElementById('fichero').click();
+  document.getElementById('fichero').onchange=e=>importar(e.target.files[0]);
+}
+function formTrat(t){
+  const nuevo=!t;t=t?JSON.parse(JSON.stringify(t)):{id:uid(),nombre:'',precio:'',precios:{},grupo:'Mujer'};t.precios=t.precios||{};
+  abre(`<h3>${nuevo?'Nuevo tratamiento':'Editar tratamiento'}</h3>
+  <label>Nombre</label><input id="tNom" value="${esc(t.nombre)}" placeholder="Ej.: Láser axilas">
+  <label>Para</label><div class="chips" id="tGru">${GRUPOS.map(g=>`<button data-g="${g}" class="${(t.grupo||'Otros')===g?'on':''}">${g}</button>`).join('')}</div>
+  <label>Precio (€)</label><input id="tPre" type="number" inputmode="decimal" step="0.5" value="${t.precio}">
+  <details style="margin-top:10px"><summary class="mini">¿Cobras distinto en cada centro?</summary>
+  ${db.centros.map(c=>`<label>${esc(c.nombre)} (vacío = el precio normal)</label><input class="tPc" data-c="${c.id}" type="number" inputmode="decimal" step="0.5" value="${t.precios[c.id]??''}">`).join('')}</details>
+  <div class="acciones"><button class="prim" id="ok">Guardar</button>${!nuevo?'<button class="peligro" id="borrar">Quitar de la lista</button>':''}<button class="sec" onclick="cierra()">Cancelar</button></div>`);
+  t.grupo=t.grupo||'Otros';
+  document.querySelectorAll('#tGru button').forEach(b=>b.onclick=()=>{t.grupo=b.dataset.g;document.querySelectorAll('#tGru button').forEach(x=>x.classList.toggle('on',x===b));});
+  document.getElementById('ok').onclick=()=>{
+    const n=document.getElementById('tNom').value.trim();if(!n){toast('Pon el nombre');return;}
+    t.nombre=n;t.precio=parseFloat(String(document.getElementById('tPre').value).replace(',','.'))||0;
+    document.querySelectorAll('.tPc').forEach(i=>{t.precios[i.dataset.c]=i.value===''?'':parseFloat(i.value.replace(',','.'));});
+    const i=db.trat.findIndex(x=>x.id===t.id);if(i>=0)db.trat[i]=t;else db.trat.push(t);
+    guardar();cierra();pinta();toast('Precio guardado');};
+  const bb=document.getElementById('borrar');
+  if(bb)bb.onclick=()=>{if(confirm('¿Quitar este tratamiento de la lista? Las citas ya guardadas no cambian.')){db.trat=db.trat.filter(x=>x.id!==t.id);guardar();cierra();pinta();}};
+}
+function formCentro(c){
+  abre(`<h3>Editar centro</h3><label>Nombre</label><input id="ceNom" value="${esc(c.nombre)}">
+  <label>Color</label><input id="ceCol" type="color" value="${c.color}" style="height:48px">
+  <div class="acciones"><button class="prim" id="ok">Guardar</button><button class="sec" onclick="cierra()">Cancelar</button></div>`);
+  document.getElementById('ok').onclick=()=>{c.nombre=document.getElementById('ceNom').value.trim()||c.nombre;c.color=document.getElementById('ceCol').value;guardar();cierra();pinta();};
+}
+async function exportar(){
+  db.ultimaCopia=Date.now();guardar();
+  const nombre='trilaser-copia-'+iso(new Date())+'.json';
+  const blob=new Blob([JSON.stringify(db)],{type:'application/json'});
+  const file=new File([blob],nombre,{type:'application/json'});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:'Copia Trilaser'});pinta();return;}catch(e){if(e.name==='AbortError')return;}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nombre;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);pinta();
+}
+function importar(f){
+  if(!f)return;const r=new FileReader();
+  r.onload=()=>{try{const d=JSON.parse(r.result);if(!d.citas||!d.centros)throw 0;
+    if(confirm(`Esta copia tiene ${d.citas.length} citas y ${d.clientas.length} clientas. Sustituirá lo que hay ahora en el móvil. ¿Seguir?`)){db=d;guardar();pinta();toast('Copia recuperada');}}
+    catch(e){toast('Ese archivo no es una copia de Trilaser');}};
+  r.readAsText(f);
+}
+
+/* ====== Utilidades ====== */
+function abre(h){document.getElementById('hoja').innerHTML=h;document.getElementById('velo').classList.add('abierto');}
+function cierra(){document.getElementById('velo').classList.remove('abierto');}
+document.getElementById('velo').onclick=e=>{if(e.target.id==='velo')cierra();};
+let tt;function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('ver');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('ver'),2200);}
+async function compartir(txt){
+  if(navigator.share){try{await navigator.share({text:txt});return;}catch(e){if(e.name==='AbortError')return;}}
+  try{await navigator.clipboard.writeText(txt);toast('Copiado: pégalo donde quieras');}catch(e){abre(`<h3>Resumen</h3><textarea style="min-height:260px">${esc(txt)}</textarea><div class="acciones"><button class="sec" onclick="cierra()">Cerrar</button></div>`);}
+}
+if('serviceWorker' in navigator&&location.protocol!=='file:'){navigator.serviceWorker.register('sw.js').catch(()=>{});}
+pinta();
+</script>
+</body>
+</html>
