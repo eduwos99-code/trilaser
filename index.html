@@ -132,6 +132,33 @@ let db;
 try{db=JSON.parse(localStorage.getItem(CLAVE))||inicial();}catch(e){db=inicial();}
 function guardar(){try{localStorage.setItem(CLAVE,JSON.stringify(db));}catch(e){toast('⚠️ No se ha podido guardar');}}
 if(!db.trat.length&&!db.citas.length){db.trat=PRECIOS_INI.map(t=>({...t}));guardar();}
+/* Tarifas de Vélez-Rubio (dic 2026): se meten una sola vez; Sangonera no se toca */
+const TARIFA_VELEZ=[
+  ['Mujer','Cara (mentón y labio)',15,['cara']],['Mujer','Axilas',20],['Mujer','Línea alba',10],['Mujer','Pezones',10],
+  ['Mujer','Brazos',20,['brazos completos']],['Mujer','Pubis con ingles y perianal',30],['Mujer','Pubis con ingles',20,['pubis','ingles']],
+  ['Mujer','Perianal',10],['Mujer','Zona lumbar',10],['Mujer','Piernas completas',40,['piernas']],['Mujer','Piernas medias',30,['medias piernas']],
+  ['Mujer','Cuerpo completo',90],
+  ['Hombre','Cara (entrecejo, nariz, orejas)',10,['cara']],['Hombre','Axilas',20],['Hombre','Pecho completo',30,['pecho']],
+  ['Hombre','Espalda completa',30,['espalda']],['Hombre','Brazos completos',30,['brazos']],['Hombre','Pubis con ingles',20,['pubis','ingles']],
+  ['Hombre','Glúteo y perianal',20,['gluteo y perianal','gluteos y perianal']],['Hombre','Perianal',10],['Hombre','Piernas completas',50,['piernas']],
+  ['Hombre','Piernas medias',30,['medias piernas']],['Hombre','Cuerpo completo',110]];
+const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/\(.*?\)/g,'').replace(/\s+/g,' ').trim();
+(function velez(){
+  if(db.velez1)return;
+  const cen=db.centros.find(c=>norm(c.nombre).includes('velez'));
+  if(cen){
+    const usados=new Set();
+    TARIFA_VELEZ.forEach(([g,n,p,alias])=>{
+      const claves=[norm(n)].concat(alias||[]);
+      let t=null;
+      for(const k of claves){t=db.trat.find(x=>x.grupo===g&&!usados.has(x.id)&&norm(x.nombre)===k);if(t)break;}
+      if(t){t.precios=t.precios||{};t.precios[cen.id]=p;usados.add(t.id);}
+      else{const nt={id:'v'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),grupo:g,nombre:n,precio:p,precios:{[cen.id]:p},solo:cen.id};db.trat.push(nt);usados.add(nt.id);}
+    });
+  }
+  db.velez1=true;guardar();
+})();
+const disponible=(t,cen)=>!t.solo||t.solo===cen||!db.centros.some(c=>c.id===t.solo);
 if(navigator.storage&&navigator.storage.persist){navigator.storage.persist().catch(()=>{});}
 
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -305,7 +332,7 @@ function formCita(c,fecha){
   <div class="dos"><div><label>Día</label><input id="fFecha" type="date" value="${c.fecha}"></div><div><label>Hora</label><input id="fHora" type="time" step="300" value="${c.hora}"></div></div>
   <label>Centro</label><div class="chips" id="fCen">${db.centros.map(x=>`<button data-c="${x.id}" class="${c.centro===x.id?'on':''}"><span class="punto" style="background:${x.color}"></span>${esc(x.nombre)}</button>`).join('')}</div>
   <label>Tratamientos</label>
-  ${db.trat.length?`<div id="fTrat">${GRUPOS.map(g=>{const ts=db.trat.filter(t=>(t.grupo||'Otros')===g);return ts.length?`<div class="mini" style="margin:6px 0 4px;font-weight:600">${g}</div><div class="chips">${ts.map(t=>`<button data-t="${t.id}" class="${c.trat.some(x=>x.id===t.id)?'on':''}">${esc(t.nombre)} · ${eur(precioEn(t,c.centro))}</button>`).join('')}</div>`:'';}).join('')}</div>`:'<p class="mini">Aún no hay tratamientos. Puedes poner el importe a mano y añadir los precios luego en Ajustes.</p>'}
+  ${db.trat.length?`<div id="fTrat">${GRUPOS.map(g=>{const ts=db.trat.filter(t=>(t.grupo||'Otros')===g);return ts.length?`<div class="mini" style="margin:6px 0 4px;font-weight:600">${g}</div><div class="chips">${ts.map(t=>`<button data-t="${t.id}" class="${c.trat.some(x=>x.id===t.id)?'on':''}"${disponible(t,c.centro)?'':' style="display:none"'}>${esc(t.nombre)} · ${eur(precioEn(t,c.centro))}</button>`).join('')}</div>`:'';}).join('')}</div>`:'<p class="mini">Aún no hay tratamientos. Puedes poner el importe a mano y añadir los precios luego en Ajustes.</p>'}
   <label>Importe (€)</label><input id="fImp" type="number" inputmode="decimal" step="0.5" value="${c.importe||''}" placeholder="0">
   <p class="mini" id="impNota">${c.manual?'Importe puesto a mano.':'Se calcula solo con los tratamientos; puedes cambiarlo.'}</p>
   <label>Nota</label><textarea id="fNota" placeholder="Opcional (zona, sesión nº, observaciones…)">${esc(c.nota)}</textarea>
@@ -318,7 +345,8 @@ function formCita(c,fecha){
   $('fCli').oninput=()=>{$('telNueva').style.display=$('fCli').value.trim()&&!db.clientas.some(x=>x.nombre.toLowerCase()===$('fCli').value.trim().toLowerCase())?'':'none';};
   $('fCli').oninput();
   document.querySelectorAll('#fCen button').forEach(b=>b.onclick=()=>{c.centro=b.dataset.c;document.querySelectorAll('#fCen button').forEach(x=>x.classList.toggle('on',x===b));
-    reprecia();document.querySelectorAll('#fTrat button').forEach(x=>{const t=db.trat.find(y=>y.id===x.dataset.t);x.textContent=t.nombre+' · '+eur(precioEn(t,c.centro));});recalcula();});
+    c.trat=c.trat.filter(t=>{const o=db.trat.find(x=>x.id===t.id);return !o||disponible(o,c.centro);});
+    reprecia();document.querySelectorAll('#fTrat button').forEach(x=>{const t=db.trat.find(y=>y.id===x.dataset.t);x.textContent=t.nombre+' · '+eur(precioEn(t,c.centro));x.style.display=disponible(t,c.centro)?'':'none';x.classList.toggle('on',c.trat.some(y=>y.id===t.id));});recalcula();});
   document.querySelectorAll('#fTrat button').forEach(b=>b.onclick=()=>{
     const t=db.trat.find(x=>x.id===b.dataset.t), i=c.trat.findIndex(x=>x.id===t.id);
     if(i>=0)c.trat.splice(i,1);else c.trat.push({id:t.id,nombre:tn(t),precio:precioEn(t,c.centro)});
@@ -428,7 +456,7 @@ function formClienta(c){
 function vAjustes(){
   const dias=db.ultimaCopia?Math.floor((Date.now()-db.ultimaCopia)/864e5):null;
   V(`<div class="tarjeta"><h2 class="sec">Tratamientos y precios</h2>
-    ${db.trat.length?GRUPOS.map(g=>{const ts=db.trat.filter(t=>(t.grupo||'Otros')===g);return ts.length?`<div class="mini" style="margin-top:8px;font-weight:600">${g}</div>`+ts.map(t=>`<div class="fila-lista" data-t="${t.id}"><div class="crece"><b>${esc(t.nombre)}</b>${t.precios&&Object.values(t.precios).some(v=>v!==''&&v!=null)?`<div class="mini">${db.centros.map(c=>esc(c.nombre)+': '+eur(precioEn(t,c.id))).join(' · ')}</div>`:''}</div><div><b>${eur(t.precio)}</b></div></div>`).join(''):'';}).join(''):'<div class="vacio">Aún no hay precios.</div>'}
+    ${db.trat.length?GRUPOS.map(g=>{const ts=db.trat.filter(t=>(t.grupo||'Otros')===g);return ts.length?`<div class="mini" style="margin-top:8px;font-weight:600">${g}</div>`+ts.map(t=>`<div class="fila-lista" data-t="${t.id}"><div class="crece"><b>${esc(t.nombre)}</b>${t.solo&&db.centros.some(c=>c.id===t.solo)?`<div class="mini">Solo en ${esc(centro(t.solo).nombre)}</div>`:t.precios&&Object.values(t.precios).some(v=>v!==''&&v!=null)?`<div class="mini">${db.centros.map(c=>esc(c.nombre)+': '+eur(precioEn(t,c.id))).join(' · ')}</div>`:''}</div><div><b>${eur(t.precio)}</b></div></div>`).join(''):'';}).join(''):'<div class="vacio">Aún no hay precios.</div>'}
     <button class="sec" id="nuevoT" style="margin-top:8px">Añadir tratamiento</button>
     <p class="mini">Cambiar un precio no toca las citas ya guardadas: solo las nuevas.</p></div>
   <div class="tarjeta"><h2 class="sec">Centros</h2>
@@ -450,12 +478,14 @@ function formTrat(t){
   abre(`<h3>${nuevo?'Nuevo tratamiento':'Editar tratamiento'}</h3>
   <label>Nombre</label><input id="tNom" value="${esc(t.nombre)}" placeholder="Ej.: Láser axilas">
   <label>Para</label><div class="chips" id="tGru">${GRUPOS.map(g=>`<button data-g="${g}" class="${(t.grupo||'Otros')===g?'on':''}">${g}</button>`).join('')}</div>
+  <label>Dónde se hace</label><div class="chips" id="tSolo"><button data-s="" class="${!t.solo?'on':''}">Todos los centros</button>${db.centros.map(c=>`<button data-s="${c.id}" class="${t.solo===c.id?'on':''}">Solo ${esc(c.nombre)}</button>`).join('')}</div>
   <label>Precio (€)</label><input id="tPre" type="number" inputmode="decimal" step="0.5" value="${t.precio}">
   <details style="margin-top:10px"><summary class="mini">¿Cobras distinto en cada centro?</summary>
   ${db.centros.map(c=>`<label>${esc(c.nombre)} (vacío = el precio normal)</label><input class="tPc" data-c="${c.id}" type="number" inputmode="decimal" step="0.5" value="${t.precios[c.id]??''}">`).join('')}</details>
   <div class="acciones"><button class="prim" id="ok">Guardar</button>${!nuevo?'<button class="peligro" id="borrar">Quitar de la lista</button>':''}<button class="sec" onclick="cierra()">Cancelar</button></div>`);
   t.grupo=t.grupo||'Otros';
   document.querySelectorAll('#tGru button').forEach(b=>b.onclick=()=>{t.grupo=b.dataset.g;document.querySelectorAll('#tGru button').forEach(x=>x.classList.toggle('on',x===b));});
+  document.querySelectorAll('#tSolo button').forEach(b=>b.onclick=()=>{t.solo=b.dataset.s||undefined;document.querySelectorAll('#tSolo button').forEach(x=>x.classList.toggle('on',x===b));});
   document.getElementById('ok').onclick=()=>{
     const n=document.getElementById('tNom').value.trim();if(!n){toast('Pon el nombre');return;}
     t.nombre=n;t.precio=parseFloat(String(document.getElementById('tPre').value).replace(',','.'))||0;
